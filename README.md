@@ -3,7 +3,39 @@
 Tiffany & Co. potansiyel müşteri (lead) takip uygulaması. **Tek dosya** (`index.html`), kurulum gerekmez, veriler tarayıcıda (`localStorage`) durur.
 
 - **Canlı:** https://sbakbulut.github.io/M-teri-Takip/
-- **Sürüm:** `v2.3`
+- **Sürüm:** `v2.4`
+
+## v2.4 — Veri kaybı koruması
+
+| # | Değişiklik | Ayrıntı |
+|---|---|---|
+| 1 | **Eski anahtar (v1) verisi artık taşınıyor, silinmiyor** | Önceki sürüm `tiffany-clean-ui-v1` / `-todos` anahtarlarını **okumadan siliyordu**. Artık `migrateLegacyStorage()` önce v2 anahtarı boşsa v1'deki müşteri/görev verisini **v2'ye kopyalar**, sonra eski anahtarı temizler ve "Eski veriler yeni sürüme taşındı" bildirimi gösterir. Böylece eski bir kopya/depo yüzünden veri sessizce yok olamaz. |
+| 2 | **Boş yerel veri uzağı ezmiyor** | `drivePush()` artık `localStateHasData()` kontrolü yapar: yerelde **hiç müşteri ve hiç görev yoksa** otomatik `put` yapılmaz, senkron "Beklemede" kalır ve *"Yerel veri boş — uzağa yazılmadı (veri kaybı koruması)"* bildirimi çıkar. Uzak veri doluysa `drivePull` zaten yereli geri getirir; bu koruma yalnızca boş bir durumun dolu uzak veriyi ezmesini engeller. |
+| 3 | **Sürüm etiketi** | `<title>` → `Tiffany Lead Tracker v2.4 - DeepSeek AI + Drive Sync`. |
+
+### Doğrulama (v2.4, jsdom ile uçtan uca)
+
+```
+$ NODE_PATH=… node /tmp/mteri-v24-smoke.js
+PASS | kaynak: inline JS sozdizimi gecerli (node --check)
+PASS | kaynak: surum etiketi v2.4
+PASS | kaynak: goc fonksiyonu var (migrateLegacyStorage)
+PASS | kaynak: v1 anahtari silinmeden once kopyalanir
+PASS | kaynak: drivePush bos-veri korumasini cagiriyor
+PASS | v1 musteri verisi v2 anahtarina tasindi (kaybolmadi)
+PASS | v1 todo verisi v2-todos anahtarina tasindi
+PASS | v1 anahtarlari temizlendi
+PASS | tasinan musteri arayuzde gorunuyor (state'e yuklendi)
+PASS | localStateHasData(): bos durumda false
+PASS | bos yerel veri uzaga YAZILMADI (ag cagrisi yok)
+PASS | localStateHasData(): veri varken true
+PASS | veri varken push calisir (ag cagrisi yapildi)
+PASS | konsol hatasi yok
+
+ALL PASS  14/14
+```
+
+`publish.sh` kontrolleri de geçti: `<title>` sürüm etiketi + inline JS `node --check` + token URL'ye eklenmiyor.
 
 ## v2.3 — Sesli sohbet kaldırıldı
 

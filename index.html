@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#81d8d0" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>Tiffany Lead Tracker v2.3 - DeepSeek AI + Drive Sync</title>
+  <title>Tiffany Lead Tracker v2.4 - DeepSeek AI + Drive Sync</title>
   <style>
     :root{
       --tiffany:#81d8d0; --tiffany-dark:#4ab7ad; --ink:#111; --muted:#747b86;
@@ -627,9 +627,12 @@ async function driveApplyPending(){
   return true;
 }
 
+/* Yerelde kayit var mi? Bos veri uzagi ezmesin (veri kaybi korumasi). */
+function localStateHasData(){return ((state.customers||[]).length>0)||((state.todos||[]).length>0)}
 async function drivePush(){
   if(!_driveEnabled())return false;
   if(_driveForeign){setSyncStatus("error");toast("Yanlış Drive URL'i (başka uygulamanın sunucusu) — yazma yapılmadı.");return false}
+  if(!localStateHasData()){setSyncStatus("idle");toast("Yerel veri boş — uzağa yazılmadı (veri kaybı koruması).");return false}
   setSyncStatus("syncing");
   try{
     const data=JSON.stringify({customers:state.customers,todos:state.todos});
@@ -848,7 +851,24 @@ const today=todayFn;
 const addDays=(n,base=today())=>{const d=new Date(base+'T00:00:00');d.setDate(d.getDate()+n);return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
 const diff=(date)=>Math.round((new Date(today()+'T00:00:00')-new Date((date||today())+'T00:00:00'))/86400000);
 const fmt=(v)=>v?new Date(v+'T00:00:00').toLocaleDateString('tr-TR'):'-';
-function load(){try{if(localStorage.getItem('tiffany-clean-ui-v1')!==null)localStorage.removeItem('tiffany-clean-ui-v1');if(localStorage.getItem('tiffany-clean-ui-v1-todos')!==null)localStorage.removeItem('tiffany-clean-ui-v1-todos')}catch{} let raw=null;try{raw=JSON.parse(localStorage.getItem(KEY))}catch{} state.customers=Array.isArray(raw)?raw:[]; state.customers=state.customers.map(c=>({...c,priority:c.priority==='vip'?'vip':'normal',appointmentDate:c.appointmentDate||(c.status==='appointment'?(c.reminder||today()):''),outreachTotal:Number(c.outreachTotal||0),outreachToday:Number(c.outreachDate===today()?c.outreachToday||0:0),outreachDate:c.outreachDate===today()?c.outreachDate:today()})); try{const td=JSON.parse(localStorage.getItem(KEY+'-todos')||'[]');state.todos=Array.isArray(td)?td.map(t=>({id:String(t.id),customerId:String(t.customerId||''),customerName:String(t.customerName||''),advisor:String(t.advisor||''),text:String(t.text||''),dueDate:String(t.dueDate||today()),done:!!t.done,createdAt:String(t.createdAt||today())})):[]}catch{state.todos=[]} save()}
+const LEGACY_KEY='tiffany-clean-ui-v1';
+const LEGACY_TODOS_KEY=LEGACY_KEY+'-todos';
+/* Eski (v1) anahtar verisi SILINMEZ: v2 bossa once v2'ye tasinir, sonra temizlenir. */
+function migrateLegacyStorage(){
+  let moved=false;
+  try{
+    if(localStorage.getItem(LEGACY_KEY)!==null){
+      if(localStorage.getItem(KEY)===null){localStorage.setItem(KEY,localStorage.getItem(LEGACY_KEY));moved=true;}
+      localStorage.removeItem(LEGACY_KEY);
+    }
+    if(localStorage.getItem(LEGACY_TODOS_KEY)!==null){
+      if(localStorage.getItem(KEY+'-todos')===null){localStorage.setItem(KEY+'-todos',localStorage.getItem(LEGACY_TODOS_KEY));moved=true;}
+      localStorage.removeItem(LEGACY_TODOS_KEY);
+    }
+  }catch(e){}
+  return moved;
+}
+function load(){const _moved=migrateLegacyStorage();if(_moved)setTimeout(function(){try{toast('Eski veriler yeni sürüme taşındı')}catch(e){}},0); let raw=null;try{raw=JSON.parse(localStorage.getItem(KEY))}catch{} state.customers=Array.isArray(raw)?raw:[]; state.customers=state.customers.map(c=>({...c,priority:c.priority==='vip'?'vip':'normal',appointmentDate:c.appointmentDate||(c.status==='appointment'?(c.reminder||today()):''),outreachTotal:Number(c.outreachTotal||0),outreachToday:Number(c.outreachDate===today()?c.outreachToday||0:0),outreachDate:c.outreachDate===today()?c.outreachDate:today()})); try{const td=JSON.parse(localStorage.getItem(KEY+'-todos')||'[]');state.todos=Array.isArray(td)?td.map(t=>({id:String(t.id),customerId:String(t.customerId||''),customerName:String(t.customerName||''),advisor:String(t.advisor||''),text:String(t.text||''),dueDate:String(t.dueDate||today()),done:!!t.done,createdAt:String(t.createdAt||today())})):[]}catch{state.todos=[]} save()}
 function save(){localStorage.setItem(KEY,JSON.stringify(state.customers));localStorage.setItem(KEY+'-todos',JSON.stringify(state.todos));drivePushDebounced();}
 function toast(t){const el=document.getElementById('toast');el.textContent=t;el.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>el.classList.remove('show'),2300)}
 function toastLong(t){const el=document.getElementById('toast');el.textContent=t;el.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>el.classList.remove('show'),9000)}
