@@ -3,7 +3,33 @@
 Tiffany & Co. potansiyel müşteri (lead) takip uygulaması. **Tek dosya** (`index.html`), kurulum gerekmez, veriler tarayıcıda (`localStorage`) durur.
 
 - **Canlı:** https://sbakbulut.github.io/M-teri-Takip/
-- **Sürüm:** `v2.4`
+- **Sürüm:** `v2.5`
+
+## v2.5 — Rust/WebAssembly çekirdek
+
+Saf hesaplama kodu Rust'a taşındı; `index.html` içine WebAssembly (base64) olarak gömülür. Uygulama hâlâ **tek dosya**dır.
+
+| Katman | Dil | İçerik |
+|---|---|---|
+| Çekirdek (`cekirdek/`) | Rust → WASM | Drive verisi temizliği (`sanitize*`, `looksForeign`, `remoteSuspicious`, `localStateHasData`), tarih (`diff`, `addDays`, `fmt`), kova/sıralama (`bucket`, `buckets`), `nextAction`, `metrics`, `outreachToday`, Türkçe metin (`normalizeText`, `tagify`, `normalizeAdvisorName`, `phoneDigits`) |
+| Arayüz | JS | DOM, `localStorage`, Drive ağ çağrıları, AI, saat (`today()`) |
+| Sunucu (`gas/Code.gs`) | JS | Google Apps Script yalnız JS çalıştırır |
+
+- **Tek giriş:** `PK.cagir(ad, [argümanlar])` (JSON). Eski fonksiyon adları aynı kalır; her biri bu girişi çağıran ince bir sarmalayıcıdır.
+- **Açılış:** WASM async yüklenir; `load()/render()` ve Drive açılışı `pkCekirdekHazir` sonrası çalışır.
+- **Liste sıralaması:** kovalar tek çağrıyla hesaplanır (`buckets`).
+- **Bilinen eski davranış (korundu):** `tagify("VIP")` → Türkçe küçük harf `"vıp"` olur, `vip` etiketi eklenmez.
+
+### Geliştirme
+
+```
+cekirdek/derle.sh            # Rust -> WASM derle + index.html içine göm
+cekirdek/derle.sh --denetle  # gömülü WASM güncel mi (CI)
+cd cekirdek && cargo test    # Rust birim testleri
+node tests/test-cekirdek.js  # eski JS (tests/eski-cekirdek.js) ile eşdeğerlik testi
+```
+
+Gereksinim: Rust 1.97.0 + `wasm32-unknown-unknown` (`cekirdek/rust-toolchain.toml`). Derleme yeniden üretilebilir (yol önekleri silinir).
 
 ## v2.4 — Veri kaybı koruması
 

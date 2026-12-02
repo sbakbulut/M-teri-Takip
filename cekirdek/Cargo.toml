@@ -1,0 +1,19 @@
+[package]
+name = "musteri_cekirdek"
+version = "2.5.0"
+edition = "2024"
+description = "Tiffany Lead Tracker cekirdek mantigi (Rust -> WebAssembly): Drive verisi temizligi, kova/metrik, metin"
+publish = false
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+serde_json = { version = "1", features = ["preserve_order", "float_roundtrip"] }
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true

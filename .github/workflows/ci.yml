@@ -1,0 +1,48 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  cekirdek:
+    # Rust -> WebAssembly cekirdegi: bicim + clippy + test + gomulu WASM guncel mi
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: cekirdek
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: 1.97.0
+          targets: wasm32-unknown-unknown
+          components: clippy, rustfmt
+      - name: Bicim
+        run: cargo fmt --check
+      - name: Clippy
+        run: cargo clippy --all-targets --locked -- -D warnings
+      - name: Test
+        run: cargo test --locked
+      - name: index.html icindeki WASM guncel mi
+        run: ./derle.sh --denetle
+
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Inline JS sozdizimi (publish.sh ile ayni kural)
+        run: |
+          awk '/<script>/{f=1;next} /<\/script>/{f=0} f' index.html > /tmp/inline.js
+          node --check /tmp/inline.js
+      - name: Cekirdek esdegerlik testi (eski JS ile, 3 saat dilimi)
+        run: |
+          node tests/test-cekirdek.js
+          TZ=America/New_York node tests/test-cekirdek.js
+          TZ=Pacific/Chatham node tests/test-cekirdek.js
