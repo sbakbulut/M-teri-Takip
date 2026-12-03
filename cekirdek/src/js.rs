@@ -107,7 +107,7 @@ pub fn dogru(v: Option<&Value>) -> bool {
     }
 }
 
-fn bosluk(c: char) -> bool {
+pub fn bosluk(c: char) -> bool {
     matches!(
         c,
         '\u{9}'..='\u{d}'

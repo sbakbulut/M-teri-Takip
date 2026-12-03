@@ -1,8 +1,8 @@
 [package]
 name = "musteri_cekirdek"
-version = "2.5.0"
+version = "3.0.0"
 edition = "2024"
-description = "Tiffany Lead Tracker cekirdek mantigi (Rust -> WebAssembly): Drive verisi temizligi, kova/metrik, metin"
+description = "Tiffany Lead Tracker (Rust -> WebAssembly): durum, olay isleme, HTML, Drive senkronu, AI sohbeti"
 publish = false
 
 [lib]

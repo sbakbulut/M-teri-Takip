@@ -46,3 +46,18 @@ jobs:
           node tests/test-cekirdek.js
           TZ=America/New_York node tests/test-cekirdek.js
           TZ=Pacific/Chatham node tests/test-cekirdek.js
+
+  duman:
+    # Tarayicida uctan uca senaryo (Playwright + Chromium): Rust/WASM arayuzu
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Playwright + Chromium
+        run: |
+          npm install --no-save --no-package-lock playwright@1.63.0
+          npx playwright install --with-deps chromium
+      - name: Duman testi
+        run: ESKI=tests/eski-v2.5.html node tests/duman.js

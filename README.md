@@ -3,7 +3,39 @@
 Tiffany & Co. potansiyel müşteri (lead) takip uygulaması. **Tek dosya** (`index.html`), kurulum gerekmez, veriler tarayıcıda (`localStorage`) durur.
 
 - **Canlı:** https://sbakbulut.github.io/M-teri-Takip/
-- **Sürüm:** `v2.5`
+- **Sürüm:** `v3.0`
+
+## v3.0 — Arayüz de Rust/WebAssembly
+
+Uygulamanın tamamı artık Rust'ta: durum, olay işleme, HTML üretimi, Drive senkronu ve AI sohbeti. `index.html` hâlâ **tek dosya**dır (WASM base64 olarak gömülü).
+
+| Katman | Dil | İçerik |
+|---|---|---|
+| Uygulama (`cekirdek/src/arayuz.rs`) | Rust → WASM | Durum (lead, to-do, filtre, arama, sekme), olay işleme, lead/to-do formları, CA adı değiştirme, `localStorage` taşıma (v1 → v2) |
+| Çizim (`cekirdek/src/cizim.rs`) | Rust → WASM | KPI, randevu/to-do listeleri, lead kartları, filtreler, AI sohbet kutusu, CA Excel raporu |
+| Drive + AI (`cekirdek/src/surucu.rs`) | Rust → WASM | Güvenli Drive protokolü (ping/get/put, şüpheli veri, yabancı şema, anlık görüntü), DeepSeek isteği ve yanıtı |
+| Çekirdek (`temizle.rs`, `gorunum.rs`) | Rust → WASM | v2.5'teki saf hesaplama (değişmedi) |
+| Köprü (`index.html` içinde ~150 satır) | JS | DOM olaylarını Rust'a iletir; Rust'ın döndürdüğü yan etkileri uygular |
+| Sunucu (`gas/Code.gs`) | JS | Google Apps Script yalnız JS çalıştırır |
+
+- **Mimari (Elm tarzı):** her DOM olayı `uy_olay({olay, veri, ortam})` ile Rust'a gider. Rust durumu günceller ve bir **yan etki listesi** döndürür (`html`, `metin`, `sinif`, `deger`, `depo`, `istek`, `zaman`, `aralik`, `ac`, `dosya`, `onay`, `sor`, ...). Köprü bunları sırayla uygular. Ağ yanıtları ve zamanlayıcılar yine olay olarak Rust'a döner.
+- **İşaretleme:** düğmelerde `data-o="olay"`; alan olayları `data-o-giris` / `data-o-degis` / `data-o-enter`; alan değerleri `data-al="id,..."` ile gelir.
+- **Davranış aynı:** tarayıcı duman testi aynı senaryoyu v2.5 ve v3.0'da oynatır; ekran metinleri, `localStorage` içeriği, açılan URL'ler, AI ve Drive istek gövdeleri **birebir aynı** çıkar (68/68).
+- **İyileştirme:** müşteri adı, not, ürün gibi metinler artık HTML kaçışlı yazılır (eski sürüm ham HTML olarak ekliyordu).
+- **Not:** `gas/Code.gs` JS kalır (Apps Script yalnız JS çalıştırır).
+
+### Geliştirme
+
+```
+cekirdek/derle.sh            # Rust -> WASM derle + index.html içine göm
+cekirdek/derle.sh --denetle  # gömülü WASM güncel mi (CI)
+cd cekirdek && cargo test    # Rust birim testleri
+node tests/test-cekirdek.js  # eski JS (tests/eski-cekirdek.js) ile eşdeğerlik testi
+node tests/duman.js          # Playwright + Chromium ile uçtan uca senaryo
+ESKI=tests/eski-v2.5.html node tests/duman.js   # ayrıca v2.5 ile adım adım karşılaştır
+```
+
+Gereksinim: Rust 1.97.0 + `wasm32-unknown-unknown` (`cekirdek/rust-toolchain.toml`). Duman testi için `playwright` (Chromium).
 
 ## v2.5 — Rust/WebAssembly çekirdek
 
@@ -19,17 +51,6 @@ Saf hesaplama kodu Rust'a taşındı; `index.html` içine WebAssembly (base64) o
 - **Açılış:** WASM async yüklenir; `load()/render()` ve Drive açılışı `pkCekirdekHazir` sonrası çalışır.
 - **Liste sıralaması:** kovalar tek çağrıyla hesaplanır (`buckets`).
 - **Düzeltilen hata:** `tagify` büyük harfli "VIP", "RING", "GIFT" yazılarını kaçırıyordu (Türkçe küçük harf "vıp", "rıng", "gıft" verir). Artık eşleşme öncesi `ı` → `i` yapılır.
-
-### Geliştirme
-
-```
-cekirdek/derle.sh            # Rust -> WASM derle + index.html içine göm
-cekirdek/derle.sh --denetle  # gömülü WASM güncel mi (CI)
-cd cekirdek && cargo test    # Rust birim testleri
-node tests/test-cekirdek.js  # eski JS (tests/eski-cekirdek.js) ile eşdeğerlik testi
-```
-
-Gereksinim: Rust 1.97.0 + `wasm32-unknown-unknown` (`cekirdek/rust-toolchain.toml`). Derleme yeniden üretilebilir (yol önekleri silinir).
 
 ## v2.4 — Veri kaybı koruması
 
@@ -139,7 +160,9 @@ ALL PASS  17/17
 
 | Dosya | Açıklama |
 |---|---|
-| `index.html` | Uygulamanın tamamı (tek dosya) |
+| `index.html` | Uygulamanın tamamı (tek dosya: HTML + CSS + gömülü WASM + JS köprüsü) |
+| `cekirdek/` | Rust kaynağı (→ WASM); `derle.sh` ile `index.html` içine gömülür |
+| `tests/` | Eşdeğerlik testi (`test-cekirdek.js`) + tarayıcı duman testi (`duman.js`) |
 | `gas/Code.gs` | Apps Script sunucusu (Drive senkron, güvenli protokol rev 3) |
 | `gas/KURULUM.md` | Adım adım kurulum + 4 curl doğrulama testi |
 | `publish.sh` | Doğrula (JS sözdizimi + token URL kontrolü) → commit → push |

@@ -1,14 +1,20 @@
-//! Tiffany Lead Tracker cekirdegi (Rust -> WebAssembly).
+//! Tiffany Lead Tracker (Rust -> WebAssembly): uygulamanin tamami.
 //!
-//! Arayuz (DOM), ag, `localStorage` ve saat JS tarafinda kalir; saf hesaplama burada:
-//!
+//! - `arayuz`  : uygulama durumu + olay isleme (Elm tarzi; yan etkiler liste olarak doner)
+//! - `cizim`   : HTML uretimi (KPI, listeler, kartlar, AI sohbeti, CA Excel raporu)
+//! - `surucu`  : Drive senkronu (guvenli protokol) + DeepSeek AI sohbeti
 //! - `temizle` : Drive verisi temizligi, yabanci sema tespiti, supheli veri, bos veri korumasi
 //! - `gorunum` : tarih farki, kova, sonraki adim, metrikler, Turkce metin, etiket, telefon
 //!
-//! WASM arayuzu tek giristir: `pk_cagir(ad, argumanlar_json) -> sonuc_json` (bkz. `js`).
+//! JS tarafinda yalniz ince bir kopru kalir (DOM olaylarini iletir, yan etkileri uygular).
+//! WASM girisleri: `uy_olay(olay_json) -> etkiler_json` (arayuz) ve
+//! `pk_cagir(ad, argumanlar_json) -> sonuc_json` (tek fonksiyon; esdegerlik testi icin, bkz. `js`).
 
+pub mod arayuz;
+pub mod cizim;
 pub mod gorunum;
 pub mod js;
+pub mod surucu;
 pub mod temizle;
 
 use serde_json::{Value, json};
@@ -91,6 +97,16 @@ pub unsafe extern "C" fn pk_birak(p: *mut u8, n: usize) {
     }
 }
 
+/// Cikti degerini yeni tampona yazar: `(isaretci << 32) | uzunluk`.
+fn paketle(cikti: &Value) -> u64 {
+    let mut b = serde_json::to_vec(cikti)
+        .unwrap_or_default()
+        .into_boxed_slice();
+    let (ptr, len) = (b.as_mut_ptr(), b.len());
+    std::mem::forget(b);
+    ((ptr as u64) << 32) | len as u64
+}
+
 /// Girdi: `{"ad": "...", "args": [...]}` (UTF-8 JSON). Cikti: `{"ok": deger}` ya da `{"hata": "..."}`.
 /// Donus: `(isaretci << 32) | uzunluk` (cikti tamponu `pk_birak` ile birakilir).
 ///
@@ -110,12 +126,22 @@ pub unsafe extern "C" fn pk_cagir(p: *const u8, n: usize) -> u64 {
         }
         Err(e) => json!({"hata": format!("gecersiz JSON: {e}")}),
     };
-    let mut b = serde_json::to_vec(&cikti)
-        .unwrap_or_default()
-        .into_boxed_slice();
-    let (ptr, len) = (b.as_mut_ptr(), b.len());
-    std::mem::forget(b);
-    ((ptr as u64) << 32) | len as u64
+    paketle(&cikti)
+}
+
+/// Arayuz olayi. Girdi: `{"olay", "veri", "ortam": {"bugun", "simdi", "rastgele"}}`.
+/// Cikti: `{"etkiler": [...]}` ya da `{"hata": "..."}` (bkz. `arayuz`).
+///
+/// # Safety
+/// `p`/`n`, JS'in `pk_ayir` ile ayirip doldurdugu tampon olmali.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn uy_olay(p: *const u8, n: usize) -> u64 {
+    let girdi = unsafe { std::slice::from_raw_parts(p, n) };
+    let cikti = match serde_json::from_slice::<Value>(girdi) {
+        Ok(v) => arayuz::olay_isle(&v),
+        Err(e) => json!({"hata": format!("gecersiz JSON: {e}")}),
+    };
+    paketle(&cikti)
 }
 
 #[cfg(test)]
