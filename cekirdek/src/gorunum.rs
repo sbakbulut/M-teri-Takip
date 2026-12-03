@@ -224,7 +224,8 @@ pub fn normalize_advisor_name(v: Option<&Value>) -> String {
 /// Not ve urun metninden etiketler.
 pub fn tagify(t: Option<&Value>) -> Value {
     let s = if dogru(t) {
-        tr_kucuk(&string(t))
+        // "VIP"/"RING"/"GIFT" tr kucuk harfte "vıp"/"rıng"/"gıft" olur; eslesme icin ı -> i.
+        tr_kucuk(&string(t)).replace('ı', "i")
     } else {
         String::new()
     };
@@ -310,10 +311,10 @@ mod testler {
         );
         assert_eq!(normalize_text(Some(&json!(" IŞIK İz "))), "ışık iz");
         assert_eq!(normalize_advisor_name(Some(&json!(" Ece "))), "Safa");
-        // JS ile ayni: "VIP" -> "vıp" (tr kucuk harf), "vip" etiketi kacar.
+        // v2.5 duzeltmesi: buyuk harf de eslesir.
         assert_eq!(
-            tagify(Some(&json!("VIP Hediye YÜZÜK"))),
-            json!(["hediye", "ring"])
+            tagify(Some(&json!("VIP Hediye YÜZÜK GIFT RING"))),
+            json!(["vip", "hediye", "ring"])
         );
         assert_eq!(tagify(Some(&json!("vip"))), json!(["vip"]));
         assert_eq!(

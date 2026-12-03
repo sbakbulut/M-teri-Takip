@@ -172,8 +172,8 @@ async function main() {
   const toplu = PK.cagir("buckets", [liste, BUGUN]);
   kontrol("buckets = bucket", esit(toplu, liste.map((c) => PK.cagir("bucket", [c, BUGUN]))));
 
-  /* bilinen hata: "VIP" (buyuk harf) tr kucuk harfte "vıp" olur, vip etiketi kacar (v2.4 ile ayni) */
-  kontrol("tagify VIP davranisi korunur", esit(PK.cagir("tagify", ["VIP"]), []));
+  /* v2.5 duzeltmesi: "VIP" tr kucuk harfte "vıp" olur; artik yine vip etiketi eklenir */
+  kontrol("tagify buyuk harf VIP/RING/GIFT", esit(PK.cagir("tagify", ["VIP RING GIFT"]), ["vip", "hediye", "ring"]));
 
   /* bilinmeyen fonksiyon hata atar */
   let hata = "";

@@ -18,7 +18,7 @@ Saf hesaplama kodu Rust'a taşındı; `index.html` içine WebAssembly (base64) o
 - **Tek giriş:** `PK.cagir(ad, [argümanlar])` (JSON). Eski fonksiyon adları aynı kalır; her biri bu girişi çağıran ince bir sarmalayıcıdır.
 - **Açılış:** WASM async yüklenir; `load()/render()` ve Drive açılışı `pkCekirdekHazir` sonrası çalışır.
 - **Liste sıralaması:** kovalar tek çağrıyla hesaplanır (`buckets`).
-- **Bilinen eski davranış (korundu):** `tagify("VIP")` → Türkçe küçük harf `"vıp"` olur, `vip` etiketi eklenmez.
+- **Düzeltilen hata:** `tagify` büyük harfli "VIP", "RING", "GIFT" yazılarını kaçırıyordu (Türkçe küçük harf "vıp", "rıng", "gıft" verir). Artık eşleşme öncesi `ı` → `i` yapılır.
 
 ### Geliştirme
 

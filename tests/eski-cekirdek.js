@@ -129,5 +129,6 @@ function metrics(){const cs=STATE.customers;return{total:cs.length,new:cs.filter
 function outreachToday(c){return c.outreachDate===today()?Number(c.outreachToday||0):0}
 function normalizeAdvisorName(v){return String(v||'').trim()==='Ece'?'Safa':(String(v||'').trim()||'Safa')}
 function normalizeText(v){return String(v||'').toLocaleLowerCase('tr').trim()}
-function tagify(t){t=(t||'').toLocaleLowerCase('tr');let tags=[];if(t.includes('vip'))tags.push('vip');if(t.includes('hediye')||t.includes('gift'))tags.push('hediye');if(t.includes('alyans')||t.includes('wedding'))tags.push('alyans');if(t.includes('ring')||t.includes('yüzük'))tags.push('ring');return tags}
+/* v2.5 duzeltmesi (bilincli fark): buyuk harf VIP/RING/GIFT de eslesir (ı -> i) */
+function tagify(t){t=(t||'').toLocaleLowerCase('tr').replace(/ı/g,'i');let tags=[];if(t.includes('vip'))tags.push('vip');if(t.includes('hediye')||t.includes('gift'))tags.push('hediye');if(t.includes('alyans')||t.includes('wedding'))tags.push('alyans');if(t.includes('ring')||t.includes('yüzük'))tags.push('ring');return tags}
 function phoneDigits(p){const d=(p||'').replace(/\D/g,'');return '90'+d.slice(-10)}
